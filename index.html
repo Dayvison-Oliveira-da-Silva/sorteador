@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sorteio Shelf Dental Med</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: linear-gradient(to right, #007bff, #00c6ff);
+      color: #fff;
+      text-align: center;
+      padding: 50px;
+    }
+    h1 {
+      font-size: 2.5em;
+      margin-bottom: 20px;
+    }
+    #eliminando {
+      font-size: 1.5em;
+      margin: 30px 0;
+      min-height: 60px;
+      transition: opacity 0.3s;
+    }
+    #vencedor {
+      font-size: 1.8em;
+      font-weight: bold;
+      margin-top: 40px;
+      color: white;
+    }
+    .loading {
+      animation: pulse 1s infinite;
+    }
+    @keyframes pulse {
+      0% { opacity: 0.3; }
+      50% { opacity: 1; }
+      100% { opacity: 0.3; }
+    }
+    button {
+      background: yellow;
+      border: none;
+      color: black;
+      font-weight: bold;
+      font-size: 1.2em;
+      padding: 10px 20px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <h1>Quem será o grande ganhador? 🏆</h1>
+  <button onclick="sortear()">Iniciar Sorteio</button>
+  <div id="eliminando" class="loading">Preparando nomes...</div>
+  <div id="vencedor"></div>
+
+  <script>
+    const endpoint = "https://sorteio-shelf-default-rtdb.firebaseio.com/cadastros.json";
+
+    async function sortear() {
+      const eliminando = document.getElementById("eliminando");
+      const vencedorDiv = document.getElementById("vencedor");
+
+      eliminando.innerText = "Carregando participantes...";
+      vencedorDiv.innerText = "";
+
+      try {
+        const res = await fetch(endpoint);
+        const data = await res.json();
+
+        if (!data) {
+          eliminando.innerText = "Nenhum participante encontrado.";
+          return;
+        }
+
+        const participantes = Object.values(data)
+          .map(cadastro => ({
+            nome: cadastro.nome,
+            cpf: cadastro.cpf,
+            telefone: cadastro.endereco?.telefone || "Não informado"
+          }))
+          .filter(p => p.nome); // remove registros sem nome
+
+        if (participantes.length === 0) {
+          eliminando.innerText = "Nenhum nome encontrado.";
+          return;
+        }
+
+        let candidatos = participantes.sort(() => Math.random() - 0.5);
+        eliminando.innerText = "Iniciando sorteio...";
+
+        const eliminar = () => {
+          if (candidatos.length === 1) {
+            const vencedor = candidatos[0];
+            eliminando.innerText = "";
+            vencedorDiv.innerHTML = `
+              🏆 <strong>Vencedor:</strong> ${vencedor.nome}<br>
+              📞 <strong>Telefone:</strong> ${vencedor.telefone}<br>
+              🆔 <strong>CPF:</strong> ${vencedor.cpf}
+            `;
+            return;
+          }
+          const eliminado = candidatos.shift();
+          eliminando.innerText = `Eliminado: ${eliminado.nome}`;
+          setTimeout(eliminar, 100);
+        };
+
+        setTimeout(eliminar, 1500);
+      } catch (err) {
+        console.error(err);
+        eliminando.innerText = "Erro ao buscar participantes.";
+      }
+    }
+  </script>
+</body>
+</html>
